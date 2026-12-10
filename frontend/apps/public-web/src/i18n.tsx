@@ -12,6 +12,7 @@ export const translations: Record<string, string> = {
   "Claim by {date}": "申請截止日為 {date}",
   "Claims closed on {date}": "申請已於 {date} 截止",
   "Claims open on {date}": "申請將於 {date} 開放",
+  "Up to {amount} for one of each category on one invoice": "同張發票每類各選一件，最高回饋 {amount}",
   "Up to {amount} on one invoice": "同張發票合計最高回饋 {amount}",
   "Up to {amount} per eligible product": "每件適用產品最高回饋 {amount}",
   "{category} up to {amount}": "{category}最高 {amount}",

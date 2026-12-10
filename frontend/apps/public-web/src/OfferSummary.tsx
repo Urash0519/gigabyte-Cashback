@@ -45,13 +45,14 @@ export function RewardSummary({ campaign }: { campaign: Campaign }) {
   }).format(minor / 100);
   const maxima = new Map<string, number>();
   for (const p of products) maxima.set(p.category, Math.max(maxima.get(p.category) ?? 0, p.cashbackMinor));
-  // With one item per category, the invoice ceiling is the sum of the category maxima.
-  const singlePerCategory = maxItemsPerCategory === 1;
-  const total = singlePerCategory
-    ? [...maxima.values()].reduce((sum, amount) => sum + amount, 0)
-    : Math.max(...maxima.values());
+  // A one-of-each basket is valid under both the historical and expanded category limits.
+  const combined = [...maxima.values()].reduce((sum, amount) => sum + amount, 0);
+  let label = "Up to {amount} on one invoice";
+  if (maxItemsPerCategory > 1) {
+    label = maxima.size > 1 ? "Up to {amount} for one of each category on one invoice" : "Up to {amount} per eligible product";
+  }
   return <div className="offer-reward">
-    <strong>{t(singlePerCategory ? "Up to {amount} on one invoice" : "Up to {amount} per eligible product", { amount: format(total) })}</strong>
+    <strong>{t(label, { amount: format(combined) })}</strong>
     <p>{[...maxima].map(([category, amount]) => t("{category} up to {amount}", { category: t(category), amount: format(amount) })).join(" · ")}</p>
   </div>;
 }

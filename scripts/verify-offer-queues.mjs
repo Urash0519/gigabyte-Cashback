@@ -84,6 +84,9 @@ try {
   await page.locator('.offer-reward strong').waitFor();
   assert.match(await page.locator('.offer-reward').innerText(), /€180[\s\S]*€30[\s\S]*€90[\s\S]*€60/);
   assert.equal(await page.locator('.reward-seal').count(), 0);
+  campaign.data.maxItemsPerCategory = 10;
+  await visit('/');
+  await page.getByText('Up to €180 for one of each category on one invoice', { exact: true }).waitFor();
   authenticated = true;
   await visit('/reference/#/form?campaign=design-q1&claim=case-4&market=DE');
   const toggle = page.getByRole('button', { name: 'View all steps' });

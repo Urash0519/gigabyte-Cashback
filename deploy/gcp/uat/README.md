@@ -10,7 +10,7 @@ Deployed and verified **2026-09-10**. Project `side-project-platform`, account `
 | Artifact Registry | `cashback-uat` | Regional Docker images: API, migrator and combined public/admin gateway. |
 | Cloud Build | On-demand builds | `cloudbuild.yaml`; source archive uses existing `side-project-platform_cloudbuild` bucket. |
 | IAM | `cashback-uat@side-project-platform.iam.gserviceaccount.com` | Dedicated runtime. Cloud SQL Client, bucket-scoped Object Admin and access to only runtime secrets. |
-| Cloud Run | `cashback-uat` | One service, gateway + API containers; minimum 0, maximum 1 instance per revision, concurrency 10; 2 vCPU / 1.25GiB total while requests run. Revision `cashback-uat-00025-jey`, 100% traffic; Direct VPC egress routes outbound traffic through the reserved NAT IP. |
+| Cloud Run | `cashback-uat` | One service, gateway + API containers; minimum 0, maximum 1 instance per revision, concurrency 10; 2 vCPU / 1.25GiB total while requests run. Revision `cashback-uat-00028-fix`, 100% traffic; Direct VPC egress routes outbound traffic through the reserved NAT IP. |
 | Cloud Run Job | `cashback-uat-migrator` | 1 task, 1 vCPU / 1GiB, 0 retries; successful P0 execution `cashback-uat-migrator-7bgwh`. |
 | Cloud Storage | `side-project-platform-cashback-uat-evidence` | Private ABP claim evidence; same region. Runtime Object Admin + Legacy Bucket Reader (ABP requires `storage.buckets.get` before uploading). |
 | Cloud Storage | `side-project-platform-cashback-uat-keys` | Private persistent ASP.NET Core Data Protection keys across instance restarts; runtime Object Admin. Persisted XML key verified. |
@@ -74,6 +74,14 @@ Q1 version 2 only shortens the simulated summary; original conditions remain in 
 Rollback: route traffic to a previously verified revision while investigating; the additive catalog table can remain. Do not drop the new table or run a down migration on the shared database as part of a UI rollback. Do not change bank-encryption secrets. Preserve the existing open-UAT access decision.
 
 ## Build and release
+
+### Offer eligibility and operations queues — 2026-12-10
+
+Application commit `ecb8cb1` shipped in gateway `uat-20261210-offer-queues-v2`. Cloud Build `97f19f8a-3498-45bb-b23c-de81dbaa7f2f` produced digest `sha256:c6b0612e48690cf7fb3b6b421c80b2a183fabafccfb391b65585c2ac26712fc6`. Revision `cashback-uat-00028-fix` passed checks at zero traffic, then received 100% of UAT traffic. The previous serving revision was `cashback-uat-00025-jey`. The revision specs differ only in the gateway image.
+
+On the regular UAT hostname, the Q1 deadline and tracker action fit the first 375 × 812 screen. The action starts at 330 px. A motherboard model was found from the initial graphics card selection. The published simulation allows ten items per category while its description describes one. The interface qualifies the €180 figure as one item from each category on the same invoice. The campaign configuration was preserved.
+
+Verified the English and Traditional Chinese deadline, original desktop homepage, all three campaign-scoped queue counts and destinations, and all nine entry and session checks. The browser regression covers open and closed offers, both category limits, mobile draft navigation and the six original/reference queue links. Run `node scripts/verify-offer-queues.mjs` against both local production bundles, or set `CASHBACK_PUBLIC_URL` to check deployed assets with isolated API fixtures.
 
 ### Claims overflow and reviewer AORUS name reference — 2026-11-03
 

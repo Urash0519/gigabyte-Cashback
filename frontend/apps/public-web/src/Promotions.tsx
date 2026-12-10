@@ -1,4 +1,5 @@
 import { useLocale } from "./i18n";
+import { CampaignPeriod, ClaimWindowLabel, RewardSummary, claimWindow, matchesProduct } from "./OfferSummary";
 import { useState } from "react";
 import {
   marketNames,
@@ -10,13 +11,7 @@ import { Badge, Empty, money } from "@gigabyte-cashback/ui";
 // A single-product ceiling stays honest when household, category and invoice rules differ.
 const ceiling = (c: Campaign) =>
   Math.max(0, ...c.data.products.map((p) => p.cashbackMinor));
-const period = (from: string, to: string) =>
-  `${from.slice(0, 10)} — ${to.slice(0, 10)}`;
-const available = (c: Campaign) =>
-  c.data.acceptingClaims &&
-  c.availableMinor > 0 &&
-  Date.now() >= Date.parse(c.data.claimStart) &&
-  Date.now() <= Date.parse(c.data.claimEnd);
+const available = (c: Campaign) => claimWindow(c) === "open";
 
 export function PromotionArt({
   campaign,
@@ -25,31 +20,16 @@ export function PromotionArt({
   campaign?: Campaign;
   compact?: boolean;
 }) {
-  const { t } = useLocale();
+  const productCrop = !compact && campaign?.data.bannerUrl === "/assets/q1-reference-hero.jpg";
   return (
     <div
-      className={`promotion-art ${compact ? "compact" : ""}`}
+      className={`promotion-art ${compact ? "compact" : productCrop ? "product-crop" : ""}`}
       aria-hidden="true"
     >
       {campaign?.data.bannerUrl ? (
         <img src={campaign.data.bannerUrl} alt="" />
       ) : (
-        <>
-          <div className="art-orbit" />
-          <div className="art-package">
-            <span>AORUS</span>
-            <strong>XTREME</strong>
-            <small>PERFORMANCE SERIES</small>
-            <div className="art-stripes">▰ ▰ ▰</div>
-          </div>
-        </>
-      )}
-      {campaign && !compact && (
-        <div className="reward-seal">
-          <small>{t("UP TO")}</small>
-          <strong>{money(ceiling(campaign), campaign.data.currency)}</strong>
-          <small>{t("PER PRODUCT")}</small>
-        </div>
+        <span className="promotion-wordmark">GIGABYTE</span>
       )}
     </div>
   );
@@ -113,34 +93,12 @@ export function Promotions({
             {t("GIGABYTE REWARDS ·")}
             {t(marketNames[market] ?? market)}
           </p>
-          <h1>
-            {t("Build more.")}
-            <br />
-            <em>{t("Get more back.")}</em>
-          </h1>
-          <p>
-            {t(
-              "Your next upgrade, rewarded. Explore eligible products and bring them together in one cashback claim.",
-            )}
-          </p>
+          <h1>{featured?.data.name ?? t("Cashback offers")}</h1>
+          {featured && <><ClaimWindowLabel campaign={featured} /><RewardSummary campaign={featured} /></>}
           <div className="actions">
-            <a className="button button-primary" href="#cashback-offers">
-              {t("Explore cashback ↗")}
-            </a>
-            <button className="button hero-secondary" onClick={onTrack}>
-              {t("Track a claim")}
-            </button>
-          </div>
-          <div className="hero-points">
-            <span>
-              <b>01</b> {t("Choose products")}
-            </span>
-            <span>
-              <b>02</b> {t("One invoice")}
-            </span>
-            <span>
-              <b>03</b> {t("Track every step")}
-            </span>
+            {featured && available(featured)
+              ? <><button className="button button-primary" onClick={() => onOpen(featured)}>{t("View offer")}</button><button className="button hero-secondary" onClick={onTrack}>{t("Track a claim")}</button></>
+              : <><button className="button button-primary" onClick={onTrack}>{t("Track a claim")}</button><a className="button hero-secondary" href="#cashback-offers">{t("Cashback offers")}</a></>}
           </div>
         </div>
         <PromotionArt campaign={featured} />
@@ -157,7 +115,7 @@ export function Promotions({
         <div className="section-title">
           <div>
             <p className="eyebrow">{t("CASHBACK OFFERS")}</p>
-            <h2>{t("Your next upgrade starts here.")}</h2>
+            <h2>{t("Offers in {market}", { market: t(marketNames[market] ?? market) })}</h2>
           </div>
           <p>
             {t("Explore promotions for {market}.", {
@@ -197,11 +155,11 @@ export function Promotions({
                 <dl>
                   <div>
                     <dt>{t("Purchase period")}</dt>
-                    <dd>{period(c.data.purchaseStart, c.data.purchaseEnd)}</dd>
+                    <dd><CampaignPeriod campaign={c} kind="purchase" /></dd>
                   </div>
                   <div>
                     <dt>{t("Claim period")}</dt>
-                    <dd>{period(c.data.claimStart, c.data.claimEnd)}</dd>
+                    <dd><CampaignPeriod campaign={c} kind="claim" /></dd>
                   </div>
                 </dl>
                 <button className="offer-link" onClick={() => onOpen(c)}>
@@ -254,22 +212,20 @@ export function PromotionDetails({
   busy,
   onBack,
   onStart,
+  onTrack,
 }: {
   campaign: Campaign;
   market: string;
   busy: boolean;
   onBack: () => void;
   onStart: () => void;
+  onTrack: () => void;
 }) {
   const { t } = useLocale();
   const [section, setSection] = useState("products");
   const [search, setSearch] = useState("");
   const query = search.trim().toLocaleLowerCase();
-  const products = c.data.products.filter((p) =>
-    `${p.model} ${p.id} ${p.category} ${p.series}`
-      .toLocaleLowerCase()
-      .includes(query),
-  );
+  const products = c.data.products.filter(p => matchesProduct(p, query));
   const retailers = c.data.retailers.filter((r) =>
     `${r.name} ${r.country} ${marketNames[r.country] ?? ""} ${t(marketNames[r.country] ?? "")}`
       .toLocaleLowerCase()
@@ -287,37 +243,33 @@ export function PromotionDetails({
             {t(marketNames[market])} · {c.data.type}
           </p>
           <h1>{c.data.name}</h1>
+          <ClaimWindowLabel campaign={c} />
+          <RewardSummary campaign={c} />
           <p>{c.data.description}</p>
           <div className="hero-dates">
             <div>
               <small>{t("BUY BETWEEN")}</small>
-              <b>{period(c.data.purchaseStart, c.data.purchaseEnd)}</b>
+              <b><CampaignPeriod campaign={c} kind="purchase" /></b>
             </div>
             <div>
               <small>{t("CLAIM WINDOW")}</small>
-              <b>{period(c.data.claimStart, c.data.claimEnd)}</b>
+              <b><CampaignPeriod campaign={c} kind="claim" /></b>
             </div>
           </div>
           <button
             className="button button-primary"
-            disabled={busy || !accepting}
-            onClick={onStart}
+            disabled={busy}
+            onClick={accepting ? onStart : onTrack}
           >
             {accepting
               ? t("Start your claim →")
-              : t("Claims currently unavailable")}
+              : t("Track a claim")}
           </button>
           <p className="hero-caption">
             {t("Wait {days} days after purchase · {timeZone}", {
               days: c.data.waitingDays,
               timeZone: c.data.timeZone,
             })}
-          </p>
-          <p className="hero-caption">
-            {t(
-              "Up to {amount} per eligible product. Your total depends on the products and campaign rules.",
-              { amount: money(ceiling(c), c.data.currency) },
-            )}
           </p>
         </div>
         <PromotionArt campaign={c} />

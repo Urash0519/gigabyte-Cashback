@@ -13,7 +13,8 @@ await mkdir(output, { recursive: true });
 const mime = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer(async (request, response) => {
   try {
-    const path = resolve(dist, '.' + new URL(request.url, 'http://localhost').pathname);
+    const pathname = new URL(request.url, 'http://localhost').pathname.replace(/^\/admin\/assets\//, '/assets/');
+    const path = resolve(dist, '.' + pathname);
     assert.ok(path === dist || path.startsWith(dist + sep));
     response.setHeader('Content-Type', mime[extname(path)] ?? 'text/html');
     response.end(await readFile(extname(path) ? path : resolve(dist, 'index.html')));

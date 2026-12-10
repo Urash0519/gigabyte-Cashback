@@ -9,6 +9,28 @@ import {
 
 export type Locale = "en" | "zh-TW";
 export const translations: Record<string, string> = {
+  "Claim by {date}": "申請截止日為 {date}",
+  "Claims closed on {date}": "申請已於 {date} 截止",
+  "Claims open on {date}": "申請將於 {date} 開放",
+  "Up to {amount} on one invoice": "同張發票合計最高回饋 {amount}",
+  "Up to {amount} per eligible product": "每件適用產品最高回饋 {amount}",
+  "{category} up to {amount}": "{category}最高 {amount}",
+  "Graphics Card": "顯示卡",
+  "Motherboard": "主機板",
+  "Monitor": "螢幕",
+  "Check my product": "查詢我的型號",
+  "Cashback account": "我的回饋帳戶",
+  "Site links": "網站選單",
+  "Model or series": "型號或系列",
+  "Start your claim": "開始申請",
+  "Search all product categories": "搜尋所有產品類別",
+  "Model": "型號",
+  "Participating products": "適用產品",
+  "View all steps": "查看全部步驟",
+  "Hide steps": "收合步驟",
+  "Offers in {market}": "{market}適用活動",
+  "Terms and conditions": "活動條款",
+  "Cashback": "回饋金額",
   Netherlands: "荷蘭",
   "Latest campaign rules applied. Review your details and confirm the terms again before submitting.":
     "已套用最新活動規則。送出前請重新檢查資料，並再次確認活動條款與隱私權聲明。",

@@ -41,6 +41,7 @@ export function ReferenceAdminApp() {
   const [mobileNav, setMobileNav] = useState(false);
   const [search, setSearch] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [queueFilter, setQueueFilter] = useState("All");
   const [summaryDimension, setSummaryDimension] = useState("purchaseCountry");
   const referenceRoot = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -87,7 +88,8 @@ export function ReferenceAdminApp() {
   const scopedClaims = claims.filter(value => value.data.campaignId === campaignId);
   const claimIds = new Set(scopedClaims.map(value => value.id));
   const scopedPayments = payments.filter(value => claimIds.has(value.claimId));
-  const go = (nextPage: Page) => {
+  const go = (nextPage: Page, filter = "All") => {
+    setQueueFilter(filter);
     setPage(nextPage); setMobileNav(false); setMessage("");
     requestAnimationFrame(() => {
       const content = document.getElementById("ra-main-content");
@@ -139,7 +141,7 @@ export function ReferenceAdminApp() {
         <small>{t("Google sign-in will replace this development button.")}</small>
       </main>
     </> : page === "promotions" ? <>
-      <section className="ra-hero ra-welcome"><h1>Welcome {session?.email?.split("@")[0]}!</h1><span className="ra-pill">GIGABYTE</span></section>
+      <section className="ra-hero ra-welcome"><h1>{t("Campaigns")}</h1><span className="ra-pill">GIGABYTE</span></section>
       <main id="ra-main-content" tabIndex={-1} className="ra-promotions" aria-busy={loading || busy}>
         {error ? <p className="message error" role="alert">{t(error)}</p> : null}
         {message ? <p className="message" role="status">{message}</p> : null}
@@ -164,10 +166,10 @@ export function ReferenceAdminApp() {
         <main id="ra-main-content" tabIndex={-1} className="ra-main" aria-busy={loading || busy}>
           {error ? <p className="message error" role="alert">{t(error)}</p> : null}{message ? <p className="message" role="status">{message}</p> : null}{busy ? <p role="status">{t("Saving / loading…")}</p> : null}
           {["dashboard", "summaries", "detailed", "fraud", "payments"].includes(page) && !campaign ? <section className="ra-report-card"><h2>Select a promotion</h2><p>Choose a promotion above to view its reports and operations.</p></section> : null}
-          {page === "dashboard" && campaign ? <ReferenceDashboard key={campaign.id} campaign={campaign} claims={scopedClaims} payments={scopedPayments} refreshVersion={refreshVersion} onSummary={dimension => { setSummaryDimension(dimension); go("summaries"); }} onClaims={() => go("detailed")} onPayments={() => go("payments")} /> : null}
+          {page === "dashboard" && campaign ? <ReferenceDashboard key={campaign.id} campaign={campaign} claims={scopedClaims} payments={scopedPayments} refreshVersion={refreshVersion} onSummary={dimension => { setSummaryDimension(dimension); go("summaries"); }} onClaims={filter => go("detailed", filter)} onPayments={filter => go("payments", filter)} /> : null}
           {page === "summaries" && campaign ? <ReferenceSummary key={`${campaign.id}:${summaryDimension}`} campaign={campaign} refreshVersion={refreshVersion} initialDimension={summaryDimension} /> : null}
-          {page === "detailed" && campaign ? <ReferenceDetailed key={campaign.id} campaign={campaign} claims={scopedClaims} {...operationProps} /> : null}
-          {page === "payments" && campaign ? <Payments key={campaign.id} payments={scopedPayments} claims={scopedClaims} {...operationProps} /> : null}
+          {page === "detailed" && campaign ? <ReferenceDetailed key={campaign.id + queueFilter} initialStatus={queueFilter} campaign={campaign} claims={scopedClaims} {...operationProps} /> : null}
+          {page === "payments" && campaign ? <Payments key={campaign.id + queueFilter} initialStatus={queueFilter} payments={scopedPayments} claims={scopedClaims} {...operationProps} /> : null}
           {page === "fraud" && campaign ? <><section className="ra-report-card"><h2>Fraud Claims · Risk holds</h2><p>Our review workflow flags cases on hold. A risk hold is not a confirmed fraud decision. Fraud savings and fraud country analytics are not available.</p></section><Claims key={campaign.id} claims={scopedClaims.filter(value => value.onHold)} campaigns={[campaign]} {...operationProps} /></> : null}
           {page === "campaigns" ? <Campaigns campaigns={campaigns} publicCampaignUrl={referenceCampaignUrl} {...operationProps} /> : null}
           {page === "notifications" ? <><p className="ra-scope-note">Notification delivery across all promotions.</p><Notifications /></> : null}

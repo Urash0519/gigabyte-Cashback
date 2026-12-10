@@ -4,6 +4,7 @@ import { ActionForm, Badge, date, money, Panel } from "@gigabyte-cashback/ui";
 import { BankChange } from "./BankChange";
 import { ClaimForm } from "./ClaimForm";
 import { useLocale } from "./i18n";
+import { CampaignPeriod, ClaimWindowLabel, RewardSummary, claimWindow, matchesProduct } from "./OfferSummary";
 import "./reference.css";
 
 type View = "portal" | "countries" | "promotion" | "login" | "form" | "tracker" | "case" | "faq" | "terms" | "privacy";
@@ -21,8 +22,6 @@ function routeUrl(route: Route) {
   if (route.claimId) params.set("claim", route.claimId);
   return `#/${route.view}?${params}`;
 }
-const period = (start: string, end: string) => `${start.slice(0, 10)} – ${end.slice(0, 10)}`;
-const accepting = (c: Campaign) => c.data.acceptingClaims && new Date(c.data.claimStart).getTime() <= Date.now() && Date.now() <= new Date(c.data.claimEnd).getTime();
 const flagColors: Record<string, string> = { DE: "#090909 0 33.333%, #dc1724 33.333% 66.666%, #ffce00 66.666%", FR: "#00328f 0 33.333%, #fff 33.333% 66.666%, #ed2639 66.666%", IT: "#008b49 0 33.333%, #fff 33.333% 66.666%, #de2435 66.666%", NL: "#ba2034 0 33.333%, #fff 33.333% 66.666%, #21468b 66.666%", ES: "#aa151b 0 25%, #f1bf00 25% 75%, #aa151b 75%" };
 const isQ1 = (campaign: Campaign) => /q1|build[ -]beyond/i.test(`${campaign.data.slug} ${campaign.data.name}`);
 function Flag({ market }: { market: string }) {
@@ -35,7 +34,7 @@ function Artwork({ campaign, compact = false }: { campaign?: Campaign; compact?:
 function ReferenceCard({ campaign, onOpen }: { campaign: Campaign; onOpen: () => void }) {
   return <article className="ref-promotion-card">
     <button className="ref-art-link" onClick={onOpen} aria-label={`View ${campaign.data.name}`}><Artwork campaign={campaign} compact /></button>
-    <small>{period(campaign.data.purchaseStart, campaign.data.purchaseEnd)}</small>
+    <small><CampaignPeriod campaign={campaign} kind="purchase" /></small>
     <h3><button className="ref-plain" onClick={onOpen}>{campaign.data.name}</button></h3>
     <p>{campaign.data.description}</p>
     <div className="ref-tags">{[...new Set(campaign.data.products.map(p => p.category))].map(category => <span key={category}>◆ {category}</span>)}</div>
@@ -53,30 +52,52 @@ function FaqContent({ campaign }: { campaign: Campaign }) {
   }) : <p>No FAQs have been provided for this promotion.</p>}</div>;
 }
 function ReferencePromotion({ campaign: c, market, busy, onStart, onTrack, onTerms, onAccount }: { campaign: Campaign; market: string; busy: boolean; onStart: () => void; onTrack: () => void; onTerms: () => void; onAccount: () => void }) {
+  const { t } = useLocale();
+  const open = claimWindow(c) === "open";
   const [category, setCategory] = useState(c.data.products[0]?.category ?? "");
   const [search, setSearch] = useState("");
   const [showAllRetailers, setShowAllRetailers] = useState(false);
   const categories = [...new Set(c.data.products.map(p => p.category))];
-  const products = c.data.products.filter(p => (!category || p.category === category) && `${p.model} ${p.series} ${p.id}`.toLowerCase().includes(search.toLowerCase()));
+  const query = search.trim().toLowerCase();
+  const products = c.data.products.filter(p => query ? matchesProduct(p, query) : p.category === category);
   const retailers = c.data.retailers.filter(retailer => showAllRetailers || retailer.country === market);
   const categoryAssets: Record<string, string> = { "Graphics Card": "graphics-card", "Motherboard": "motherboard", "Monitor": "monitor" };
   return <>
-    <section className="ref-intro ref-diagonal">
-      <h1>{c.data.name}</h1><p className="ref-intro-copy">{c.data.description}</p>
-      <div className="ref-dates"><div>Purchase period:<strong>{period(c.data.purchaseStart, c.data.purchaseEnd)}</strong></div><div>Claim period:<strong>{period(c.data.claimStart, c.data.claimEnd)}</strong></div></div>
+    <section className="ref-offer-lead">
+      <div className="ref-lead-copy">
+        <h1>{c.data.name}</h1>
+        <ClaimWindowLabel campaign={c} />
+        <div className="ref-lead-actions">
+          <button className="ref-button" disabled={busy} onClick={open ? onStart : onTrack}>{t(open ? "Start your claim" : "Track a claim")}</button>
+          <button className="ref-text-link" onClick={() => document.getElementById("ref-model-search")?.focus()}>{t("Check my product")}</button>
+        </div>
+        <RewardSummary campaign={c} />
+      </div>
+      <div className={c.data.bannerUrl === "/assets/q1-reference-hero.jpg" ? "ref-lead-art product-crop" : "ref-lead-art"}><Artwork campaign={c} /></div>
+    </section>
+    <section className="ref-intro"><p className="ref-intro-copy">{c.data.description}</p>
+      <div className="ref-dates"><div>Purchase period:<strong><CampaignPeriod campaign={c} kind="purchase" /></strong></div><div>Claim period:<strong><CampaignPeriod campaign={c} kind="claim" /></strong></div></div>
       <h2>How it works</h2>
       <ol className="ref-process"><li><span>1</span><p>Buy an eligible product from a participating retailer.</p><b>Wait {c.data.waitingDays} days</b></li><li><span>2</span><p>Complete your claim and upload your proof of purchase.</p><b>Submit within the claim period</b></li><li><span>3</span><p>Track the review and payment of your cashback.</p><b>Follow your claim online</b></li></ol>
-      <div className="ref-action-cards"><button onClick={onAccount}><span aria-hidden="true">♙</span><b>YOUR CASHBACK ACCOUNT</b></button><button disabled={busy || !accepting(c)} onClick={onStart}><span aria-hidden="true">↗</span><b>{accepting(c) ? "SUBMIT YOUR CLAIM" : "CLAIMS CURRENTLY UNAVAILABLE"}</b></button><button onClick={onTrack}><span aria-hidden="true">⌕</span><b>TRACK YOUR CLAIM</b></button></div>
-      <button className="ref-text-link" onClick={onTerms}>Terms and conditions</button>
+      <div className="ref-context-links">
+        {open && <button className="ref-text-link" onClick={onTrack}>{t("Track a claim")}</button>}
+        <button className="ref-text-link" onClick={onAccount}>{t("Cashback account")}</button>
+        <button className="ref-text-link" onClick={onTerms}>{t("Terms and conditions")}</button>
+      </div>
     </section>
-    <section className="ref-products ref-gold"><div className="ref-container"><h2>Participating products</h2>
-      <div className="ref-category-tabs" role="group" aria-label="Product categories">{categories.map(cat => <button key={cat} aria-pressed={category === cat} className={category === cat ? "active" : ""} onClick={() => setCategory(cat)}>{isQ1(c) && categoryAssets[cat] ? <img src={`/assets/q1-reference-${categoryAssets[cat]}.jpg`} alt="" width={150} height={154} loading="lazy" /> : <span aria-hidden="true">{cat === "Monitor" ? "▣" : cat === "Motherboard" ? "▦" : "▰"}</span>}{cat}</button>)}</div>
-      <label className="ref-product-search">Search products<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Product or series…" autoComplete="off" /></label>
-      <div className="table-wrap" role="region" aria-label="Eligible products and cashback" tabIndex={0}><table><caption className="ref-sr-only">Eligible {category || "products"} and cashback in {c.data.currency}</caption><thead><tr><th scope="col">{category || "Product"}</th><th scope="col">Cashback ({c.data.currency})</th></tr></thead><tbody>{products.map(product => <tr key={product.id}><td>{product.model}</td><td>{money(product.cashbackMinor, c.data.currency)}</td></tr>)}</tbody></table></div>
-      {!products.length && <p>No eligible products match this selection.</p>}
+    <section className="ref-products"><div className="ref-container"><h2>{t("Participating products")}</h2>
+      <div className="ref-category-tabs" role="group" aria-label="Product categories">{categories.map(cat => <button key={cat} aria-pressed={!query && category === cat} className={!query && category === cat ? "active" : ""} onClick={() => { setSearch(""); setCategory(cat); }}>{isQ1(c) && categoryAssets[cat] ? <img src={`/assets/q1-reference-${categoryAssets[cat]}.jpg`} alt="" width={150} height={154} loading="lazy" /> : <span aria-hidden="true">{cat === "Monitor" ? "▣" : cat === "Motherboard" ? "▦" : "▰"}</span>}{t(cat)}</button>)}</div>
+      <label className="ref-product-search">{t("Search all product categories")}<input id="ref-model-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t("Model or series")} autoComplete="off" /></label>
+      <div className="table-wrap" role="region" aria-label={t("Eligible products")} tabIndex={0}>
+        <table><caption className="ref-sr-only">{t("Eligible products")}</caption>
+          <thead><tr><th scope="col">{t("Model")}</th><th scope="col">{t("Category")}</th><th scope="col">{t("Cashback")} ({c.data.currency})</th></tr></thead>
+          <tbody>{products.map(p => <tr key={p.id}><th scope="row">{p.model}</th><td>{t(p.category)}</td><td>{money(p.cashbackMinor, c.data.currency)}</td></tr>)}</tbody>
+        </table>
+      </div>
+      {!products.length && <p role="status">{t("No products match your search.")}</p>}
       <p className="ref-fine-print">Rewards and eligibility follow this promotion’s current published rules.</p>
     </div></section>
-    <section className="ref-important"><div className="ref-info-box"><h2>Important information</h2><ul><li>Wait {c.data.waitingDays} days after purchase before submitting your claim.</li><li>All claimed products must appear on the same invoice.</li><li>Maximum {c.data.maxItemsPerCategory} item(s) per category and {c.data.maxClaimsPerPerson} claim(s) per person.</li><li>Submit within {period(c.data.claimStart, c.data.claimEnd)}.</li></ul><button className="ref-text-link" onClick={onTerms}>Read all promotion terms</button></div></section>
+    <section className="ref-important"><div className="ref-info-box"><h2>Important information</h2><ul><li>Wait {c.data.waitingDays} days after purchase before submitting your claim.</li><li>All claimed products must appear on the same invoice.</li><li>Maximum {c.data.maxItemsPerCategory} item(s) per category and {c.data.maxClaimsPerPerson} claim(s) per person.</li><li>Submit within <CampaignPeriod campaign={c} kind="claim" />.</li></ul><button className="ref-text-link" onClick={onTerms}>Read all promotion terms</button></div></section>
     <section className="ref-retailers"><div className="ref-container"><h2>Participating retailers</h2><p>Promotion market: {marketNames[market] ?? market}.</p><label className="ref-retailer-toggle"><input type="checkbox" checked={showAllRetailers} onChange={e => setShowAllRetailers(e.target.checked)} />All eligible purchase countries</label><div className="ref-retailer-grid">{retailers.map(retailer => <article key={retailer.id}><strong>{retailer.name}</strong><small>{marketNames[retailer.country] ?? retailer.country}</small>{/^https?:\/\//i.test(retailer.url) && <a href={retailer.url} target="_blank" rel="noreferrer">Visit retailer ↗</a>}{(retailer.validFrom || retailer.validTo) && <small>{retailer.validFrom?.slice(0, 10) || "—"} – {retailer.validTo?.slice(0, 10) || "—"}</small>}</article>)}</div>{!retailers.length && <p>No retailers are listed for this selection.</p>}</div></section>
   </>;
 }
@@ -204,13 +225,12 @@ export default function ReferenceApp() {
     if (selectedCampaign) go(view);
     else go("portal", { campaignId: "", claimId: "" });
   };
-  return <div lang="en" className={`reference-public ${isPortal ? "ref-portal-page" : "ref-dark-page"}`}>
+  return <div lang={locale} className={`reference-public ${isPortal ? "ref-portal-page" : "ref-dark-page"}`}>
     <a className="ref-skip-link" href="#ref-main" onClick={e => { e.preventDefault(); main.current?.focus(); main.current?.scrollIntoView({ block: "start" }); }}>Skip to main content</a>
     <dialog ref={leaveDialog} className="ref-leave-dialog" aria-labelledby="ref-leave-title" aria-describedby="ref-leave-description" onCancel={e => { e.preventDefault(); setPendingLeave(null); }}><h2 id="ref-leave-title">Leave without saving?</h2><p id="ref-leave-description">Your latest changes have not been saved. Stay here to save your draft, or discard these changes and leave.</p><div className="actions"><button autoFocus className="button button-light" onClick={() => setPendingLeave(null)}>Stay and save</button><button className="button button-danger" onClick={() => { dirty.current = false; pendingLeave?.(); setPendingLeave(null); }}>Discard changes and leave</button></div></dialog>
-    <div className="ref-compare-bar"><a href="/" onClick={e => { e.preventDefault(); requestLeave(() => window.location.assign("/")); }}>← {t("Current version")}</a><span>{t("Reference design comparison")} · {t("Sample environment")}</span><a href={`${urls.admin.replace(/\/$/, "")}/reference/`} onClick={e => { e.preventDefault(); const href = e.currentTarget.href; requestLeave(() => window.location.assign(href)); }}>{t("Administration ↗")}</a></div>
+    <div className="ref-compare-bar"><span>{t("Sample environment")}</span><details className="ref-environment-menu"><summary>{t("Site links")}</summary><div><a href="/" onClick={e => { e.preventDefault(); requestLeave(() => window.location.assign("/")); }}>← {t("Current version")}</a><a href={`${urls.admin.replace(/\/$/, "")}/reference/`} onClick={e => { e.preventDefault(); const href = e.currentTarget.href; requestLeave(() => window.location.assign(href)); }}>{t("Administration ↗")}</a></div></details></div>
     {isPortal ? <header className="ref-portal-header"><h1>GIGABYTE<sup>™</sup></h1></header> : <nav className="ref-page-nav" aria-label="Promotion navigation"><button onClick={() => go("portal", { campaignId: "", claimId: "" })}>GIGABYTE</button><div>{campaign && <button onClick={() => go("promotion", { claimId: "" })}>Promotion</button>}<button onClick={() => go("countries", { claimId: "" })}>{marketNames[route.market] ?? route.market} ▾</button><button onClick={track}>Claim tracker</button>{campaign && <button onClick={() => documents("faq")}>FAQ</button>}<label><span className="ref-sr-only">Application form language</span><select aria-label="Application form language" value={locale} onChange={e => setLocale(e.target.value === "zh-TW" ? "zh-TW" : "en")}><option value="en">English</option><option value="zh-TW">繁體中文</option></select></label>{logged && <button disabled={busy} onClick={() => requestLeave(() => { void run(async () => { await api.logout(); setSession(await api.session()); setClaims([]); setSnapshots({}); go("portal", { campaignId: "", claimId: "" }); }); })}>Sign out</button>}</div></nav>}
-    {!isPortal && route.view !== "countries" && <Artwork campaign={selectedCampaign} />}
-    <main id="ref-main" ref={main} tabIndex={-1} className={isPortal ? "ref-portal-main" : "ref-main ref-diagonal"}>
+    <main id="ref-main" ref={main} tabIndex={-1} className={isPortal ? "ref-portal-main" : "ref-main ref-task-main"}>
       {loading && <p className="ref-notice" role="status">Loading promotions…</p>}
       {error && <div className="ref-notice ref-error" role="alert"><p>{t(error)}</p><button className="button button-light" disabled={busy} onClick={() => void run(reload)}>Retry loading data</button></div>}
       {message && <p className="ref-notice" role="status">{t(message)}</p>}
@@ -226,7 +246,7 @@ export default function ReferenceApp() {
           const existing = ownedClaims.find(row => row.id === route.claimId);
           if (existing) openClaim(existing);
           else go("form");
-        } else if (campaign) await createDraft(campaign, identity);
+        } else if (campaign && claimWindow(campaign) === "open") await createDraft(campaign, identity);
         else go("tracker", { claimId: "" });
       })}>{busy ? "Signing in…" : "Sign in for development"}</button></> : <p>Sign-in is not available in this environment. Contact the promotion support team for access.</p>}{campaign?.data.supportEmail && <p><a href={`mailto:${campaign.data.supportEmail}`}>{campaign.data.supportEmail}</a></p>}</div></Content>}
       {route.view === "form" && claim && selectedCampaign && logged && <div lang={locale === "zh-TW" ? "zh-Hant" : "en"} className="ref-claim-form" onChangeCapture={() => { dirty.current = true; }} onClickCapture={event => { const button = event.target instanceof Element ? event.target.closest("button") : null; if (button && !button.disabled && [t("Add product"), t("Remove product")].includes(button.textContent?.trim() ?? "")) dirty.current = true; }}><ClaimForm key={claim.id} claim={claim} campaign={selectedCampaign} successScroll="content" onSaved={saved => { dirty.current = false; updateClaim(saved); }} onBack={track} /></div>}

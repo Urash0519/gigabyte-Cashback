@@ -1,3 +1,4 @@
+import { matchesPaymentStatus } from "./queue-filters";
 import { useLocale } from "./i18n";
 import { useState } from "react";
 import { Batches, FinanceHistory } from "./FinanceDetails";
@@ -18,6 +19,7 @@ import {
   ActionForm,
 } from "@gigabyte-cashback/ui";
 type Props = {
+  initialStatus?: string;
   payments: Payment[];
   claims: Claim[];
   busy: boolean;
@@ -26,6 +28,7 @@ type Props = {
 };
 export function Payments({
   payments,
+  initialStatus = "All",
   claims,
   busy,
   run,
@@ -43,7 +46,7 @@ export function Payments({
   const [reference, setReference] = useState("");
   const [resultAmount, setResultAmount] = useState("");
   const [currency, setCurrency] = useState("EUR");
-  const [status, setStatus] = useState("All");
+  const [status, setStatus] = useState(initialStatus);
   const [importText, setImportText] = useState("");
   const eligible = claims.filter(
     (c) =>
@@ -52,7 +55,7 @@ export function Payments({
       !payments.some((p) => p.claimId === c.id),
   );
   const p = payments.find((p) => p.id === id);
-  const rows = payments.filter((p) => status === "All" || p.status === status);
+  const rows = payments.filter((p) => matchesPaymentStatus(p, status));
   return (
     <>
       <div className="page-head">
@@ -70,6 +73,7 @@ export function Payments({
           "Manual payment workflow. Exporting a file does not send money or confirm a bank transfer.",
         )}{" "}
       </p>
+      {status !== "Payment exceptions" && <>
       <Panel title={t("Approved and ready for authorization")}>
         <div className="table-wrap">
           <table>
@@ -134,6 +138,7 @@ export function Payments({
         )}
       </Panel>
       <Batches payments={payments} busy={busy} run={run} reload={reload} />
+      </>}
       <Panel title={t("Payment instructions")}>
         <div className="toolbar">
           <select
@@ -144,6 +149,7 @@ export function Payments({
           >
             {[
               "All",
+              "Payment exceptions",
               "Authorized",
               "Submitted",
               "Processing",

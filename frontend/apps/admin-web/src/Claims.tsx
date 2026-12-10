@@ -1,3 +1,4 @@
+import { matchesClaimStatus } from "./queue-filters";
 import { useLocale } from "./i18n";
 import { useEffect, useState } from "react";
 import { Revisions } from "./Revisions";
@@ -20,17 +21,18 @@ import {
 } from "@gigabyte-cashback/ui";
 const requiredChecks = ["membership", "invoice", "serial", "eligibility", "duplicates", "rma", "evidence"];
 type Props = {
+  initialStatus?: string;
   claims: Claim[];
   campaigns: Campaign[];
   run: (fn: () => Promise<unknown>, message: string) => Promise<void>;
   reload: () => Promise<void>;
   busy: boolean;
 };
-export function Claims({ claims, campaigns, run, reload, busy }: Props) {
+export function Claims({ claims, campaigns, run, reload, busy, initialStatus = "All" }: Props) {
   const { t } = useLocale();
   const [id, setId] = useState("");
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("All");
+  const [status, setStatus] = useState(initialStatus);
   const [market, setMarket] = useState("");
   const [action, setAction] = useState("approve");
   const [pendingChecks, setPendingChecks] = useState<string[]>([]);
@@ -60,8 +62,7 @@ export function Claims({ claims, campaigns, run, reload, busy }: Props) {
   )) ?? [];
   const rows = claims.filter(
     (c) =>
-      (status === "All" ||
-        (status === "Hold" ? c.onHold : c.reviewStatus === status)) &&
+      matchesClaimStatus(c, status) &&
       (!market || c.data.residenceCountry === market) &&
       `${c.reference} ${c.data.email} ${c.data.firstName} ${c.data.lastName} ${c.data.invoiceNumber} ${c.data.items.map((i) => i.serialNumber)}`
         .toLowerCase()
@@ -105,6 +106,8 @@ export function Claims({ claims, campaigns, run, reload, busy }: Props) {
             >
               {[
                 "All",
+                "Submitted claims",
+                "Awaiting review",
                 "Submitted",
                 "UnderReview",
                 "MoreInfoRequired",

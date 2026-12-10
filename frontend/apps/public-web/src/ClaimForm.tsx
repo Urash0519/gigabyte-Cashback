@@ -61,6 +61,8 @@ export function ClaimForm({ claim, campaign, onSaved, onBack, successScroll = "p
   const [checkingVersion, setCheckingVersion] = useState(
     claim.reviewStatus === "Draft",
   );
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const stepToggle = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const { error, reportError, clearError } = useFormFeedback();
@@ -381,14 +383,21 @@ export function ClaimForm({ claim, campaign, onSaved, onBack, successScroll = "p
       <div className="claim-wizard">
         <aside className="claim-step-sidebar" aria-label={t("Claim progress")}>
           <p className="claim-eyebrow">{t("Your application")}</p>
-          <div className="claim-step-list">
+          <div className="claim-mobile-progress">
+            <strong>{t("Step {step} of 5", { step: step + 1 })} · {t(steps[step].label)}</strong>
+            <button ref={stepToggle} type="button" aria-expanded={stepsOpen} aria-controls="claim-steps" onClick={() => setStepsOpen(!stepsOpen)}>{t(stepsOpen ? "Hide steps" : "View all steps")}</button>
+          </div>
+          <div id="claim-steps" className={stepsOpen ? "claim-step-list expanded" : "claim-step-list"}>
             {steps.map(({ label }, i) => (
               <button
                 key={label}
                 className={step === i ? "active" : ""}
                 aria-current={step === i ? "step" : undefined}
                 disabled={busy}
-                onClick={() => setStep(i)}
+                onClick={() => {
+                  setStep(i);
+                  if (stepsOpen) { setStepsOpen(false); stepToggle.current?.focus(); }
+                }}
               >
                 <span
                   className={`claim-step-number ${completed.includes(i) ? "complete" : ""}`}
@@ -425,7 +434,7 @@ export function ClaimForm({ claim, campaign, onSaved, onBack, successScroll = "p
           <Panel title={t(steps[step].title)}>
             <p className="claim-step-hint">
               {" "}
-              {t("Step")} {step + 1} {t("of 5 ·")} {t(steps[step].hint)}
+              <span className="claim-desktop-progress">{t("Step")} {step + 1} {t("of 5 ·")} </span>{t(steps[step].hint)}
             </p>
             <form
               onSubmit={(e) => {
@@ -679,6 +688,7 @@ export function ClaimForm({ claim, campaign, onSaved, onBack, successScroll = "p
                     );
                     return (
                       <div className="line-item" key={i}>
+                        {product && <div className="claim-line-reward"><strong>{product.model}</strong><span>{money(product.cashbackMinor, data.currency)}</span></div>}
                         <div className="form-grid">
                           <SelectField
                             label={t("Series")}

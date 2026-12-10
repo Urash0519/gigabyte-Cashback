@@ -117,10 +117,6 @@
   letter-spacing: -0.06em;
   margin: 24px 0;
 }
-.hero-copy h1 em {
-  font-style: normal;
-  color: #ff6508;
-}
 .hero-copy > p:not(.eyebrow) {
   color: #bfc6ca;
   font-size: 15px;
@@ -150,29 +146,12 @@
 .hero-secondary:hover {
   background: #30363a;
 }
-.hero-points {
-  display: flex;
-  gap: 20px;
-  border-top: 1px solid #34393b;
-  margin-top: 40px;
-  padding-top: 22px;
-  font-size: 10px;
-}
-.hero-points b {
-  color: #ff7522;
-  margin-right: 6px;
-}
 .promotion-art {
   position: relative;
   min-height: 400px;
   display: grid;
   place-items: center;
-  background: radial-gradient(
-    ellipse at center,
-    #352b23 0,
-    #171b1e 58%,
-    #0e1113 100%
-  );
+  background: #202326;
   overflow: hidden;
   isolation: isolate;
 }
@@ -180,95 +159,20 @@
   position: absolute;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   z-index: -1;
 }
-.art-orbit {
-  width: 82%;
-  aspect-ratio: 1;
-  border: 1px solid #5e3f29;
-  border-radius: 50%;
-  position: absolute;
-  transform: rotateX(22deg);
-  box-shadow: 0 0 0 38px #49311f26;
-}
-.art-package {
-  width: 60%;
-  max-width: 300px;
-  aspect-ratio: 1.05;
-  background: linear-gradient(135deg, #30393f, #12171b);
-  box-shadow: 30px 30px 40px #0008;
-  border: 1px solid #40474b;
-  border-bottom: 5px solid #ff6508;
-  transform: rotate(-7deg);
-  padding: 32px 20px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.art-package > span {
-  font-size: 10px;
-  letter-spacing: 0.2em;
-  color: #ff7522;
-  font-weight: 800;
-}
-.art-package strong {
-  font-size: clamp(26px, 3.5vw, 48px);
-  letter-spacing: -0.05em;
-  color: white;
-}
-.art-package small {
-  color: #b9c0c5;
-  letter-spacing: 0.18em;
-  font-size: 8px;
-}
-.art-stripes {
-  font-size: 38px;
-  color: #58636c;
-  line-height: 1;
-}
-.reward-seal {
-  position: absolute;
-  right: 9%;
-  bottom: 13%;
-  border-radius: 50%;
-  width: 132px;
-  height: 132px;
-  background: #f96808;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  transform: rotate(8deg);
-  color: white;
-  box-shadow: 0 10px 30px #0003;
-}
-.reward-seal strong {
-  font-size: 27px;
-  letter-spacing: -0.04em;
-}
-.reward-seal small {
-  color: white;
-  font-size: 9px;
-  font-weight: bold;
-  letter-spacing: 0.09em;
-}
+.promotion-wordmark { color: #dce0e3; font-size: clamp(24px, 4vw, 48px); font-weight: 700; }
+.promotion-art.product-crop > img { width: 205%; max-width: none; object-fit: cover; object-position: right bottom; right: 0; }
+.hero-copy .offer-window { color: white; font-size: 18px; font-weight: 600; }
+.offer-reward { margin-block: 20px; }
+.offer-reward strong { font-size: clamp(20px, 2vw, 30px); font-weight: 500; }
+.offer-reward p { margin: 8px 0 0; color: #cad0d3; line-height: 1.6; }
+.cashback-public .button-primary { background: #ff790f; border-color: #ff790f; color: #17191b; }
+.cashback-public .button-primary:hover { background: #ff952f; }
 .promotion-art.compact {
   min-height: 210px;
   height: 210px;
-}
-.compact .art-package {
-  height: 170px;
-  width: 190px;
-  padding: 20px;
-  transform: rotate(-7deg) translateY(22px);
-}
-.compact .art-package strong {
-  font-size: 29px;
-}
-.compact .art-stripes {
-  font-size: 23px;
 }
 .market-strip {
   background: #202629;
@@ -653,26 +557,6 @@
   }
   .promotion-art {
     min-height: 310px;
-  }
-  .art-package {
-    width: 220px;
-    height: 210px;
-  }
-  .art-package strong {
-    font-size: 32px;
-  }
-  .reward-seal {
-    width: 110px;
-    height: 110px;
-    right: 15%;
-    bottom: 10%;
-  }
-  .reward-seal strong {
-    font-size: 22px;
-  }
-  .hero-points {
-    gap: 14px;
-    flex-wrap: wrap;
   }
   .market-strip {
     gap: 16px;

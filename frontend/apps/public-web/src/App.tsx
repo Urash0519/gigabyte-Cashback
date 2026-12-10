@@ -284,6 +284,7 @@ export function App() {
             busy={busy}
             onBack={() => setView("campaigns")}
             onStart={() => void run(() => start(campaign))}
+            onTrack={() => { setCampaignId(""); setView(logged ? "claims" : "login"); }}
           />
         )}
         {view === "form" && claim && claimCampaign && (

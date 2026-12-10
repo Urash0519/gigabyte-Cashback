@@ -184,7 +184,7 @@
 .reference-public { --ref-focus: #ffbf60; --ref-space: 8px; color: #eee; }
 .reference-public.ref-portal-page { --ref-focus: #954000; }
 .reference-public :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--ref-focus); outline-offset: 3px; }
-.reference-public :is(h1, h2, main):focus { outline: none; }
+.reference-public :is(h1, h2, main)[tabindex="-1"]:focus { outline: none; }
 .reference-public :is(h1, h2, #ref-main) { scroll-margin-block-start: 24px; }
 .reference-public :is(button, select, input:not([type="checkbox"]), textarea) { min-height: 44px; }
 .reference-public button:disabled { cursor: not-allowed; opacity: .65; }
@@ -301,3 +301,46 @@
   .reference-public .ref-footer div { gap: 4px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .reference-public *, .reference-public *::before, .reference-public *::after { scroll-behavior: auto; transition: none; animation: none; } }
+
+/* The campaign artwork frames the offer, while application and lookup pages stay quiet. */
+.reference-public .ref-task-main { background: #191b1d; color: #eee; }
+.ref-environment-menu { position: relative; z-index: 3; }
+.ref-environment-menu summary { cursor: pointer; padding: 4px 0; }
+.ref-environment-menu[open] > div { position: absolute; inset: 100% 0 auto auto; display: grid; min-width: 168px; background: #292b2c; padding: 8px 16px; border: 1px solid #505456; }
+.ref-environment-menu a { padding: 8px 0; }
+.ref-offer-lead { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); background: #191b1d; }
+.ref-lead-copy { align-self: center; padding: clamp(28px, 5vw, 80px); }
+.reference-public .ref-lead-copy h1 { font-size: clamp(32px, 3.5vw, 56px); line-height: 1.1; margin: 0 0 16px; text-wrap: balance; }
+.ref-lead-copy .offer-window { font-size: 18px; color: #fff; }
+.ref-lead-actions, .ref-context-links { display: flex; gap: 12px 24px; align-items: center; flex-wrap: wrap; }
+.ref-lead-copy .offer-reward { margin: 24px 0 0; padding-top: 20px; border-top: 1px solid #424548; }
+.ref-lead-copy .offer-reward strong { font-size: clamp(20px, 2vw, 30px); }
+.ref-lead-copy .offer-reward p { margin: 8px 0 0; color: #caced1; }
+.ref-lead-art { overflow: hidden; position: relative; align-self: stretch; min-height: 220px; background: #202326; }
+.reference-public .ref-lead-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.reference-public .ref-lead-art.product-crop img { inset: 0 0 0 auto; width: 205%; max-width: none; object-fit: cover; object-position: right bottom; }
+.ref-context-links { justify-content: center; }
+.reference-public .ref-products { background: #f3f4f4; color: #202427; }
+.reference-public .ref-products h2, .reference-public .ref-category-tabs button, .reference-public .ref-category-tabs button.active, .reference-public .ref-product-search, .reference-public .ref-fine-print { color: #292d30; text-shadow: none; }
+.reference-public .ref-products h2, .reference-public .ref-fine-print { padding-inline: 0; background: transparent; }
+.reference-public .ref-category-tabs button { background: white; border-color: #d8dcdd; }
+.reference-public .ref-category-tabs button.active { border-color: #b8a999; border-bottom: 3px solid #8e4309; }
+.reference-public .ref-product-search input { border: 1px solid #777e81; background: #fff; }
+.reference-public .ref-products :is(th,td) { padding: 12px; text-align: left; color: #1e2224; background: white; border-color: #d9dcde; }
+.reference-public .ref-products thead th { background: #e2e5e6; font-size: 14px; font-weight: 600; }
+.reference-public .ref-products tbody th { font-size: inherit; font-weight: 500; }
+.reference-public .ref-products tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .reference-public .ref-compare-bar { flex-direction: row; flex-wrap: nowrap; min-height: 32px; padding: 0 16px; }
+  .reference-public .ref-page-nav { padding: 4px 16px; gap: 0; }
+  .reference-public .ref-page-nav > div { gap: 0 12px; }
+  .ref-offer-lead { grid-template-columns: minmax(0,1fr); }
+  .ref-lead-copy { padding: 24px 16px; }
+  .ref-lead-art { min-height: 0; aspect-ratio: 2.35; }
+  .reference-public .ref-compare-bar > span { order: 0; width: auto; }
+  .ref-environment-menu summary { white-space: nowrap; }
+  .reference-public .ref-lead-art.product-crop img { object-position: right 70%; }
+  .reference-public .ref-claim-form .claim-step-list:not(.expanded) { display: none; }
+  .reference-public .ref-products :is(th,td) { padding: 8px; font-size: 14px; }
+  .reference-public .ref-claim-form { padding-top: 20px; }
+}

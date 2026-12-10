@@ -1,3 +1,4 @@
+import { matchesClaimStatus, matchesPaymentStatus } from "./queue-filters";
 import { useCallback, useEffect, useState } from "react";
 import {
   api,
@@ -27,6 +28,7 @@ const tabs = [
 export function App() {
   const { locale, setLocale, t } = useLocale();
   const [session, setSession] = useState<Session>();
+  const [queueFilter, setQueueFilter] = useState("All");
   const [tab, setTab] = useState("Overview");
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
@@ -162,6 +164,7 @@ export function App() {
                 key={tabName}
                 className={tab === tabName ? "active" : ""}
                 onClick={() => {
+                  setQueueFilter("All");
                   setTab(tabName);
                   setMessage("");
                 }}
@@ -195,7 +198,7 @@ export function App() {
               />
             )}
             {tab === "Claims" && (
-              <Claims
+              <Claims initialStatus={queueFilter}
                 claims={claims}
                 campaigns={campaigns}
                 run={run}
@@ -204,7 +207,7 @@ export function App() {
               />
             )}
             {tab === "Payments" && (
-              <Payments
+              <Payments initialStatus={queueFilter}
                 payments={payments}
                 claims={claims}
                 run={run}
@@ -235,43 +238,22 @@ export function App() {
                 </div>
                 <div className="metrics">
                   {[
-                    [
-                      "Submitted claims",
-                      claims.filter((c) => c.reviewStatus !== "Draft").length,
-                    ],
-                    [
-                      "Awaiting review",
-                      claims.filter((c) =>
-                        ["Submitted", "UnderReview"].includes(c.reviewStatus),
-                      ).length,
-                    ],
-                    [
-                      "More information",
-                      claims.filter(
-                        (c) => c.reviewStatus === "MoreInfoRequired",
-                      ).length,
-                    ],
-                    ["Risk holds", claims.filter((c) => c.onHold).length],
-                    [
-                      "Payment exceptions",
-                      payments.filter((p) =>
-                        ["Unknown", "Failed"].includes(p.status),
-                      ).length,
-                    ],
-                  ].map(([label, count]) => (
+                    ["Submitted claims", "Submitted claims"],
+                    ["Awaiting review", "Awaiting review"],
+                    ["More information", "MoreInfoRequired"],
+                    ["Risk holds", "Hold"],
+                    ["Payment exceptions", "Payment exceptions"],
+                  ].map(([label, filter]) => (
                     <button
                       className="metric"
                       key={label}
-                      onClick={() =>
-                        setTab(
-                          label === "Payment exceptions"
-                            ? "Payments"
-                            : "Claims",
-                        )
-                      }
+                      onClick={() => {
+                        setQueueFilter(filter);
+                        setTab(filter === "Payment exceptions" ? "Payments" : "Claims");
+                      }}
                     >
                       <span>{t(String(label))}</span>
-                      <strong>{count}</strong>
+                      <strong>{filter === "Payment exceptions" ? payments.filter(p => matchesPaymentStatus(p, filter)).length : claims.filter(c => matchesClaimStatus(c, filter)).length}</strong>
                     </button>
                   ))}
                 </div>

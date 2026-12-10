@@ -1,10 +1,10 @@
+import { matchesClaimStatus, matchesPaymentStatus } from "./queue-filters";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, marketNames, type Campaign, type Claim, type Payment, type Report, type ReportRow } from "@gigabyte-cashback/api-client";
 import { date, downloadCsv, money } from "@gigabyte-cashback/ui";
 import { useLocale } from "./i18n";
 
 const dimensions: [string, string][] = [["reviewStatus", "Registrations Status Overview Report"], ["product", "Registrations by Product Overview"], ["purchaseCountry", "Registrations by Country Overview"], ["retailer", "Registrations by Store Overview"], ["paymentStatus", "Status of Deliverables"], ["month", "Registrations per period"], ["week", "Registrations per week"], ["riskHold", "Risk Holds Overview"], ["market", "Campaign Market Overview"], ["residenceCountry", "Residence Country Overview"], ["bankCountry", "Bank Country Overview"], ["language", "Language Overview"], ["category", "Category Overview"]];
-const colors = ["#36b394", "#60b4f5", "#f34641", "#bc61c5", "#f5c914", "#09bccb", "#f79682", "#80959f"];
 const errorText = (caught: unknown) => caught instanceof Error ? caught.message : String(caught);
 function valueName(row: ReportRow, campaign: Campaign) {
   if (row.dimension === "product") return campaign.data.products.find(value => value.id === row.value)?.model ?? row.value;
@@ -12,22 +12,20 @@ function valueName(row: ReportRow, campaign: Campaign) {
   if (row.dimension.endsWith("Country") || row.dimension === "market") return marketNames[row.value] ?? row.value;
   return row.value === "None" ? "Not authorized" : row.value;
 }
-function ChartCard({ title, children, dark = false, onReport }: { title: string; children: ReactNode; dark?: boolean; onReport?: () => void }) {
-  return <section className={`ra-report-card ra-chart-card ${dark ? "ra-dark-card" : ""}`}><header><h2>{title}</h2>{onReport ? <button className="ra-view-report" aria-label={`View full report: ${title}`} onClick={onReport}>VIEW FULL REPORT</button> : null}</header>{children}</section>;
+function ChartCard({ title, children, onReport }: { title: string; children: ReactNode; onReport?: () => void }) {
+  const { t } = useLocale();
+  return <section className="ra-report-card ra-chart-card"><header><h2>{t(title)}</h2>{onReport && <button className="ra-view-report" aria-label={t("View report for {title}", { title: t(title) })} onClick={onReport}>{t("View report")}</button>}</header>{children}</section>;
 }
-function Bars({ values, color = "#ff731f" }: { values: { label: string; count: number }[]; color?: string }) {
+type CountRow = { label: string; count: number };
+function CountList({ values, bars = false }: { values: CountRow[]; bars?: boolean }) {
+  const { t } = useLocale();
   const maximum = Math.max(...values.map(value => value.count), 1);
-  return values.length ? <div className="ra-bar-chart">{values.map((value, index) => <div className="ra-bar-row" key={`${value.label}:${index}`}><span>{value.label}</span><div className="ra-bar-track"><i style={{ width: `${value.count / maximum * 100}%`, background: `linear-gradient(180deg, ${color}, ${color}30)` }} /></div><b>{value.count}</b></div>)}</div> : <p className="ra-empty">No matching data.</p>;
+  return values.length ? <ul className="ra-count-list">{values.map(value =>
+    <li key={value.label}><span>{t(value.label)}</span>{bars && <div className="ra-count-track" aria-hidden="true"><i style={{ width: (100 * value.count / maximum) + "%" }} /></div>}<b>{value.count}</b></li>
+  )}</ul> : <p className="ra-empty">{t("No matching data.")}</p>;
 }
-function StatusRings({ claims }: { claims: Claim[] }) {
-  const labels = [...new Set(claims.map(value => value.reviewStatus))];
-  const values = labels.map(label => ({ label, count: claims.filter(value => value.reviewStatus === label).length }));
-  return <div className="ra-rings"><svg viewBox="0 0 260 260" role="img" aria-label={`Registrations by review status: ${values.map(value => `${value.label} ${value.count}`).join(", ") || "No submitted claims"}`}>
-    {values.slice(0, 8).map((value, index) => { const radius = 115 - index * 13; const circumference = 2 * Math.PI * radius; return <g key={value.label}><circle cx="130" cy="130" r={radius} fill="none" stroke="#edf0f1" strokeWidth="10" /><circle cx="130" cy="130" r={radius} fill="none" stroke={colors[index]} strokeWidth="10" strokeDasharray={`${value.count / Math.max(claims.length, 1) * circumference} ${circumference}`} transform="rotate(-90 130 130)" /></g>; })}
-    <text x="130" y="127" textAnchor="middle">{claims.length}</text><text x="130" y="146" textAnchor="middle" className="ra-ring-label">Registrations</text>
-  </svg><ul>{values.map((value, index) => <li key={value.label}><i style={{ background: colors[index % colors.length] }} />{value.label} <b>{value.count}</b><small>{(value.count / Math.max(claims.length, 1) * 100).toFixed(1)}%</small></li>)}</ul></div>;
-}
-export function ReferenceDashboard({ campaign, claims, payments, refreshVersion, onSummary, onClaims, onPayments }: { campaign: Campaign; claims: Claim[]; payments: Payment[]; refreshVersion: number; onSummary: (dimension: string) => void; onClaims: () => void; onPayments: () => void }) {
+export function ReferenceDashboard({ campaign, claims, payments, refreshVersion, onSummary, onClaims, onPayments }: { campaign: Campaign; claims: Claim[]; payments: Payment[]; refreshVersion: number; onSummary: (dimension: string) => void; onClaims: (filter?: string) => void; onPayments: (filter?: string) => void }) {
+  const { t } = useLocale();
   const [report, setReport] = useState<Report>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -40,21 +38,30 @@ export function ReferenceDashboard({ campaign, claims, payments, refreshVersion,
   const submitted = claims.filter(value => value.submittedAt !== null && value.reviewStatus !== "Draft");
   const paymentStates = [...new Set(payments.map(value => value.status))].map(label => ({ label, count: payments.filter(value => value.status === label).length }));
   const rowsFor = (dimension: string) => report?.rows.filter(value => value.dimension === dimension).sort((left, right) => right.claims - left.claims).slice(0, 10).map(value => ({ label: `${valueName(value, campaign)} · ${value.currency}`, count: value.claims })) ?? [];
-  const stores = rowsFor("retailer");
+  const reviewStates = [...new Set(submitted.map(c => c.reviewStatus))].map(label => ({ label, count: submitted.filter(c => c.reviewStatus === label).length }));
   const participants = new Set(submitted.map(value => value.data.email.trim().toLowerCase())).size;
   const reportUnavailable = loading || Boolean(error);
-  const reportState = <p className="ra-empty">{loading ? "Loading report data…" : "Report data could not be loaded. Use Retry reports to try again."}</p>;
-  return <>{error ? <div className="message error" role="alert"><p>{error}</p><button className="ra-primary" onClick={() => setRetry(value => value + 1)}>Retry reports</button></div> : null}{loading ? <p role="status">Loading promotion reports…</p> : null}<div className="ra-dashboard" aria-busy={loading}>
-    <ChartCard title="Transactions by Status" onReport={onPayments}><p className="ra-total">TOTAL: {payments.length} payment records</p><Bars values={paymentStates} color="#f5cd00" /></ChartCard>
-    <ChartCard title="Registrations by Status" onReport={onClaims}><p className="ra-total">TOTAL: {submitted.length} submitted registrations</p><StatusRings claims={submitted} /></ChartCard>
-    <ChartCard title="Top 10 Stores" dark onReport={() => onSummary("retailer")}><p className="ra-total">Submitted claim counts · currency groups kept separate</p>{reportUnavailable ? reportState : <><div className="ra-store-rings">{stores.map((value, index) => <div key={value.label}><div className="ra-store-ring" style={{ borderTopColor: colors[index % colors.length] }}><b>{value.count}</b><small>claims</small></div><span>{value.label}</span></div>)}</div>{!stores.length ? <p className="ra-empty">No retailer data for submitted claims.</p> : null}</>}</ChartCard>
-    <ChartCard title="Fraud Protection in Effect" dark><p className="ra-total">RISK HOLDS: {submitted.filter(value => value.onHold).length}</p><div className="ra-unavailable">Fraud savings are not available.<br />Risk holds require review and do not establish fraud.</div></ChartCard>
-    <ChartCard title="Top 10 Client Query Types"><div className="ra-unavailable">Client query tracking and categories are not available.</div></ChartCard>
-    <ChartCard title="Top 10 Products" onReport={() => onSummary("product")}><p className="ra-total">Submitted claim counts by product</p>{reportUnavailable ? reportState : <Bars values={rowsFor("product")} />}</ChartCard>
-    <ChartCard title="Top 10 Customer Enquiry Types"><div className="ra-unavailable">Customer service enquiry tracking has not been implemented.</div></ChartCard>
-    <ChartCard title="Top 10 Countries" onReport={() => onSummary("purchaseCountry")}><p className="ra-total">Country of purchase · submitted claim counts</p>{reportUnavailable ? reportState : <Bars values={rowsFor("purchaseCountry")} color="#35b398" />}</ChartCard>
-    <ChartCard title="Number of Registrations per Participant" onReport={onClaims}><p className="ra-total">Participants counted by distinct email address</p><div className="ra-participants">{[["Total registrations", submitted.length], ["Unique participants", participants]].map(([label, count], index) => <div key={label}><strong>{count}</strong><div style={{ height: `${Math.max(Number(count) / Math.max(submitted.length, 1) * 180, 2)}px`, background: index ? "#aad700" : "#0d95ce" }} /><span>{label}</span></div>)}</div></ChartCard>
-  </div></>;
+  const reportState = <p className="ra-empty">{t(loading ? "Loading report data…" : "Report data unavailable")}</p>;
+  return <>
+    <div className="ra-work-queues" aria-label={t("Case queue")}>
+      {["Awaiting review", "MoreInfoRequired", "Payment exceptions"].map(filter =>
+        <button key={filter} onClick={() => filter === "Payment exceptions" ? onPayments(filter) : onClaims(filter)}>
+          <span>{t(filter === "MoreInfoRequired" ? "More information" : filter)}</span>
+          <strong>{filter === "Payment exceptions" ? payments.filter(p => matchesPaymentStatus(p, filter)).length : claims.filter(c => matchesClaimStatus(c, filter)).length}</strong>
+        </button>)}
+    </div>
+    {error && <div className="message error" role="alert"><p>{error}</p><button className="ra-primary" onClick={() => setRetry(value => value + 1)}>{t("Retry reports")}</button></div>}
+    {loading && <p role="status">{t("Loading report data…")}</p>}
+    <div className="ra-dashboard" aria-busy={loading}>
+      <ChartCard title="Registrations by Status" onReport={() => onClaims()}><p>{t("Submitted claims")} · {submitted.length}</p><CountList values={reviewStates} bars /></ChartCard>
+      <ChartCard title="Top 10 Stores" onReport={() => onSummary("retailer")}>{reportUnavailable ? reportState : <CountList values={rowsFor("retailer")} />}</ChartCard>
+      <ChartCard title="Transactions by Status" onReport={() => onPayments()}><CountList values={paymentStates} /></ChartCard>
+      <ChartCard title="Top 10 Products" onReport={() => onSummary("product")}>{reportUnavailable ? reportState : <CountList values={rowsFor("product")} />}</ChartCard>
+      <ChartCard title="Top 10 Countries" onReport={() => onSummary("purchaseCountry")}>{reportUnavailable ? reportState : <CountList values={rowsFor("purchaseCountry")} />}</ChartCard>
+      <ChartCard title="Participants" onReport={() => onClaims()}><CountList values={[{ label: "Distinct email addresses", count: participants }, { label: "Risk holds", count: submitted.filter(c => c.onHold).length }]} /></ChartCard>
+    </div>
+    <p className="ra-scope-note">{t("Fraud savings and customer enquiry breakdowns are unavailable.")}</p>
+  </>;
 }
 
 export function ReferenceSummary({ campaign, refreshVersion, initialDimension = "purchaseCountry" }: { campaign: Campaign; refreshVersion: number; initialDimension?: string }) {

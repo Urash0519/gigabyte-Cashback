@@ -320,3 +320,15 @@
 .aorus-email-verified { color: #17633b; }
 .aorus-email-not-found, .aorus-email-invalid, .aorus-email-unavailable { color: #a12525; }
 .aorus-email-retry { margin-top: 8px; font-size: 0.875rem; }
+
+.claim-mobile-progress { display: none; }
+.claim-line-reward, .claim-review-product { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 16px; }
+.claim-line-reward { padding-bottom: 12px; }
+.claim-line-reward > :last-child, .claim-review-product > strong { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .claim-desktop-progress { display: none; }
+  .claim-mobile-progress { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-block: 1px solid #8886; }
+  .claim-mobile-progress button { flex-shrink: 0; min-height: 44px; color: inherit; background: transparent; border: 0; text-decoration: underline; }
+  .claim-wizard .claim-step-sidebar .claim-step-list:not(.expanded) { display: none; }
+  .claim-wizard .claim-step-list.expanded { display: grid; grid-template-columns: 1fr 1fr; }
+}

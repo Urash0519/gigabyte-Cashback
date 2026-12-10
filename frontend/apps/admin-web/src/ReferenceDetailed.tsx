@@ -4,9 +4,9 @@ import { date, money } from "@gigabyte-cashback/ui";
 import { Claims } from "./Claims";
 
 const columns = ["Reference number", "Customer Name", "Date of Registration", "Date of Purchase", "Registration Status", "Product", "Serial Number", "Country of Purchase", "Purchase Price", "Store Name", "Transaction Status", "Claimed Cashback", "Risk Hold"];
-type Props = { campaign: Campaign; claims: Claim[]; run: (fn: () => Promise<unknown>, message: string) => Promise<void>; reload: () => Promise<void>; busy: boolean };
-export function ReferenceDetailed({ campaign, claims, run, reload, busy }: Props) {
-  const [review, setReview] = useState(false);
+type Props = { initialStatus?: string; campaign: Campaign; claims: Claim[]; run: (fn: () => Promise<unknown>, message: string) => Promise<void>; reload: () => Promise<void>; busy: boolean };
+export function ReferenceDetailed({ campaign, claims, run, reload, busy, initialStatus = "All" }: Props) {
+  const [review, setReview] = useState(initialStatus !== "All");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [visible, setVisible] = useState(() => new Set(columns));
@@ -16,7 +16,7 @@ export function ReferenceDetailed({ campaign, claims, run, reload, busy }: Props
   const shownColumns = columns.map((label, index) => ({ label, index })).filter(({ label }) => visible.has(label));
   return <>
     <div className="ra-detail-tabs"><button className={!review ? "selected" : ""} aria-pressed={!review} onClick={() => setReview(false)}>Detailed Promotion Overview</button><button className={review ? "selected" : ""} aria-pressed={review} onClick={() => setReview(true)}>Review cases</button></div>
-    {review ? <Claims claims={claims} campaigns={[campaign]} run={run} reload={reload} busy={busy} /> : <section className="ra-report-card ra-summary">
+    {review ? <Claims initialStatus={initialStatus} claims={claims} campaigns={[campaign]} run={run} reload={reload} busy={busy} /> : <section className="ra-report-card ra-summary">
       <header><h2>Detailed Promotion Overview</h2><span className="ra-scope-note" role="status">Submitted cases · {rows.length} results</span></header>
       <div className="ra-filter-strip"><span>Filters: <b>{Number(Boolean(search)) + Number(Boolean(status))} Filters Applied</b></span><span>Current promotion</span></div>
       <div className="ra-detailed-controls"><label><span>Search customer or reference</span><input type="search" autoComplete="off" placeholder="Customer, reference, invoice, SN…" value={search} onChange={event => setSearch(event.target.value)} /></label><label><span>Review status</span><select value={status} onChange={event => setStatus(event.target.value)}><option value="">All statuses</option>{statuses.map(value => <option key={value}>{value}</option>)}</select></label><details ref={columnMenu} className="ra-column-visibility" onToggle={event => { if (event.currentTarget.open) event.currentTarget.querySelector("summary")?.scrollIntoView({ block: "center", behavior: "instant" }); }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={event => { if (event.key === "Escape" && columnMenu.current?.open) { columnMenu.current.open = false; columnMenu.current.querySelector("summary")?.focus(); event.stopPropagation(); } }}><summary>Column visibility ⌄</summary><div><p className="ra-scope-note">Keep at least one column visible.</p>{columns.map(label => <label key={label}><input type="checkbox" checked={visible.has(label)} disabled={visible.size === 1 && visible.has(label)} onChange={() => setVisible(current => { const next = new Set(current); if (next.has(label)) { if (next.size > 1) next.delete(label); } else next.add(label); return next; })} />{label}</label>)}</div></details></div>
